@@ -1,13 +1,9 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "../api/auth/[...nextauth]/route";
-import { redirect } from "next/navigation";
+"use client";
 
-import DashboardClient from "./DashboardClient";
-
-export default async function DashboardPage() {
-  const session = (await getServerSession(authOptions as any)) as any;
-  if (!session || !session.user) {
-    redirect("/");
-  }
-  return <DashboardClient name={session.user?.name} id={session.user?.id} />;
+export default function Page() {
+  return (
+    <>
+      <div className="p-4">Dashboard Home Page</div>
+    </>
+  );
 }

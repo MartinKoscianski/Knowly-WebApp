@@ -1,3 +1,9 @@
+enum FlashcardContentType {
+  text
+  image
+  audio
+  video
+}
 
 generator client {
   provider = "prisma-client-js"
@@ -10,71 +16,89 @@ datasource db {
 }
 
 model User {
-  id                  String    @id @default(uuid())
-  name                String
-  password            String?
-  notification        DateTime? 
-  creationAccountDate DateTime  @default(now())
-  lastConnexion       DateTime?
-  lastRevision        DateTime?
-  folders             Folder[]
-  revisionSessions    RevisionSession[]
-  lastModificationDate DateTime @updatedAt
-  flashcardSets       FlashcardSet[]
+  id                   String            @id @default(uuid())
+  email                String            @unique
+  firstName            String
+  lastName             String
+  password             String
+  creationAccountDate  DateTime          @default(now())
+  lastModificationDate DateTime          @updatedAt
+  lastConnexion        DateTime?
+  lastRevision         DateTime?
+  folders              Folder[]
+  flashcardSets        FlashcardSet[]
+  revisionSessions     RevisionSession[]
 }
 
 model Folder {
-  id             String   @id @default(uuid())
-  name           String
-  parentFolderId String?
-  parentFolder   Folder?  @relation("FolderToFolder", fields: [parentFolderId], references: [id])
-  subFolders     Folder[] @relation("FolderToFolder")
-  flashcardSets  FlashcardSet[]
-  creationDate   DateTime @default(now())
-  lastModificationDate DateTime @updatedAt
-  userId         String
-  user           User     @relation(fields: [userId], references: [id])
+  id                   String         @id @default(uuid())
+  name                 String
+  parentFolderId       String?
+  parentFolder         Folder?        @relation("FolderToFolder", fields: [parentFolderId], references: [id])
+  subFolders           Folder[]       @relation("FolderToFolder")
+  flashcardSets        FlashcardSet[]
+  creationDate         DateTime       @default(now())
+  lastModificationDate DateTime       @updatedAt
+  userId               String
+  user                 User           @relation(fields: [userId], references: [id])
 }
 
 model FlashcardSet {
-  id                   String   @id @default(uuid())
+  id                   String      @id @default(uuid())
   name                 String
   description          String?
   flashcards           Flashcard[]
   folderId             String
-  folder               Folder   @relation(fields: [folderId], references: [id])
-  creationDate         DateTime @default(now())
-  lastModificationDate DateTime @updatedAt
+  folder               Folder      @relation(fields: [folderId], references: [id])
+  creationDate         DateTime    @default(now())
+  lastModificationDate DateTime    @updatedAt
   userId               String
-  user                 User     @relation(fields: [userId], references: [id])
+  user                 User        @relation(fields: [userId], references: [id])
 }
 
 model Flashcard {
-  id               String   @id @default(uuid())
-  recto            String
-  verso            String
-  hint             String?
-  positionInSet    Int
-  flashcardSetId   String
-  flashcardSet     FlashcardSet @relation(fields: [flashcardSetId], references: [id])
-  creationDate     DateTime @default(now())
-  lastModificationDate DateTime @updatedAt
-  nextReview       DateTime?   // Prochaine date de révision
-  lastReviewed     DateTime?   // Dernière date de révision
-  reviewCount      Int      @default(0) // Nombre de révisions
+  id                       String                     @id @default(uuid())
+  recto                    String
+  rectoType                FlashcardContentType       @default(text)
+  verso                    String
+  versoType                FlashcardContentType       @default(text)
+  hint                     String?
+  exemple                  String?
+  doubleSidedRevision      Boolean                    @default(false)
+  positionInSet            Int
+  flashcardSetId           String
+  flashcardSet             FlashcardSet               @relation(fields: [flashcardSetId], references: [id])
+  creationDate             DateTime                   @default(now())
+  lastModificationDate     DateTime                   @updatedAt
+  nextReviewDate           DateTime? // Prochaine date de révision
+  RevisionSessionFlashcard RevisionSessionFlashcard[]
 }
 
 model RevisionSession {
-  id                        String   @id @default(uuid())
-  date                      DateTime @default(now())
-  currentRevisionFlashcards String[]
-  nextRevisionFlashcards    String[]
-  completedFlashcards       String[]
-  currentRevisionCycle      Int
-  totalRevisionTime         Int
-  currentRevisionTime       Int
-  totalRevisionsNumber      Int
-  currentRevisionsNumber    Int
-  userId                    String
-  user                      User     @relation(fields: [userId], references: [id])
+  id                     String                     @id @default(uuid())
+  date                   DateTime                   @default(now())
+  flashcards             RevisionSessionFlashcard[]
+  currentRevisionCycle   Int
+  totalRevisionTime      Int
+  currentRevisionTime    Int
+  totalRevisionsNumber   Int
+  currentRevisionsNumber Int
+  userId                 String
+  user                   User                       @relation(fields: [userId], references: [id])
+}
+
+model RevisionSessionFlashcard {
+  id                String                  @id @default(uuid())
+  revisionSession   RevisionSession         @relation(fields: [revisionSessionId], references: [id])
+  revisionSessionId String
+  flashcard         Flashcard               @relation(fields: [flashcardId], references: [id])
+  flashcardId       String
+  revisionCount     Int                     @default(1)
+  status            RevisionFlashcardStatus
+}
+
+enum RevisionFlashcardStatus {
+  current
+  next
+  completed
 }

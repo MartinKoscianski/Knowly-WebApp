@@ -1,8 +1,12 @@
+import prisma from "@/lib/prisma";
+import { getServerSession } from "next-auth/next";
+import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { authOptions } from "../auth/[...nextauth]/authOptions";
 // POST: Enregistrer le résultat d'une révision
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
-  if (!session || !(session.user && 'id' in session.user)) {
+  if (!session || !(session.user && "id" in session.user)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -22,19 +26,22 @@ export async function POST(req: NextRequest) {
     where: { id: flashcardId },
     include: { flashcardSet: true },
   });
-  if (!flashcard || flashcard.flashcardSet.userId !== (session.user as any).id) {
+  if (
+    !flashcard ||
+    flashcard.flashcardSet.userId !== (session.user as { id?: string }).id
+  ) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
   // Calcul de la prochaine date de révision
-  let nextReview = new Date();
+  const nextReview = new Date();
   let reviewCount = flashcard.reviewCount ?? 0;
   if (result === "su") {
     reviewCount++;
-  // Espacement personnalisé : 1, 3, 7, 12, 30, 90, 210 jours
-  const days = [1, 3, 7, 12, 30, 90, 210];
-  const addDays = days[Math.min(reviewCount - 1, days.length - 1)];
-  nextReview.setDate(nextReview.getDate() + addDays);
+    // Espacement personnalisé : 1, 3, 7, 12, 30, 90, 210 jours
+    const days = [1, 3, 7, 12, 30, 90, 210];
+    const addDays = days[Math.min(reviewCount - 1, days.length - 1)];
+    nextReview.setDate(nextReview.getDate() + addDays);
   } else {
     // "Non su" : remettre la carte au fond de la pile, retirer un niveau (min 0), prochaine révision = aujourd'hui
     reviewCount = Math.max(0, reviewCount - 1);
@@ -52,15 +59,11 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ success: true });
 }
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "../auth/[...nextauth]/route";
-import prisma from "@/lib/prisma";
 
 // GET: Récupérer les flashcards à réviser aujourd'hui pour l'utilisateur connecté
-export async function GET(req: NextRequest) {
+export async function GET() {
   const session = await getServerSession(authOptions);
-  if (!session || !(session.user && 'id' in session.user)) {
+  if (!session || !(session.user && "id" in session.user)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -71,12 +74,9 @@ export async function GET(req: NextRequest) {
   const flashcards = await prisma.flashcard.findMany({
     where: {
       flashcardSet: {
-        userId: (session.user as any).id,
+        userId: (session.user as { id?: string }).id,
       },
-      OR: [
-        { nextReview: null },
-        { nextReview: { lte: today } },
-      ],
+      OR: [{ nextReview: null }, { nextReview: { lte: today } }],
     },
     include: {
       flashcardSet: true,
